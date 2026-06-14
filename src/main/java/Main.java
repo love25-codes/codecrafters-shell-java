@@ -1,4 +1,5 @@
 import java.util.Scanner;
+import java.io.File;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -24,7 +25,27 @@ public class Main {
                 else if(str.equals("type")){
                     System.out.println("type is a shell builtin");
                 }else{
-                    System.out.println(str+": not found");
+
+                    String path = System.getenv("PATH");
+
+                    boolean found = false;
+
+                    for(String dir : path.split(":")){
+
+                        File file = new File(dir, str);
+
+                        if(file.exists() && file.canExecute())
+                        {
+                            System.out.println(str + " is " + file.getPath());
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    if(!found)
+                    {
+                        System.out.println(str + ": not found");
+                    }
                 }
             }
             else{
