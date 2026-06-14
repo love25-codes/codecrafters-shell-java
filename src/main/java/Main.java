@@ -4,56 +4,76 @@ import java.io.File;
 public class Main {
     public static void main(String[] args) throws Exception {
         Scanner sc = new Scanner(System.in);
-        
-        while(true){
+
+        while (true) {
             System.out.print("$ ");
             String command = sc.nextLine();
-            if(command.equals("exit")){
+            if (command.equals("exit")) {
                 break;
             }
             if (command.startsWith("echo ")) {
-               System.out.println(command.substring(5));
-            }
-            else if(command.startsWith("type ")) {
+                System.out.println(command.substring(5));
+            } else if (command.startsWith("type ")) {
                 String str = command.substring(5);
-                if(str.equals("echo")){
+                if (str.equals("echo")) {
                     System.out.println("echo is a shell builtin");
-                }
-                else if(str.equals("exit")){
+                } else if (str.equals("exit")) {
                     System.out.println("exit is a shell builtin");
-                }
-                else if(str.equals("type")){
+                } else if (str.equals("type")) {
                     System.out.println("type is a shell builtin");
-                }else{
+                } else {
 
                     String path = System.getenv("PATH");
 
                     boolean found = false;
 
-                    for(String dir : path.split(":")){
+                    for (String dir : path.split(":")) {
 
                         File file = new File(dir, str);
 
-                        if(file.exists() && file.canExecute())
-                        {
+                        if (file.exists() && file.canExecute()) {
                             System.out.println(str + " is " + file.getPath());
                             found = true;
                             break;
                         }
                     }
 
-                    if(!found)
-                    {
+                    if (!found) {
                         System.out.println(str + ": not found");
                     }
                 }
+            } else {
+
+                String[] parts = command.split(" ");
+                String program = parts[0];
+
+                boolean found = false;
+
+                String path = System.getenv("PATH");
+
+                for (String dir : path.split(":")) {
+
+                    File file = new File(dir, program);
+                    if (file.exists() && file.canExecute()) {
+
+                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        pb.inheritIO();
+
+                        Process process = pb.start();
+
+                        process.waitFor();
+
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    System.out.println(program + ": command not found");
+                }
+
             }
-            else{
-                System.out.println(command+": command not found");
-            }
-            
+
         }
 
-        
     }
 }
