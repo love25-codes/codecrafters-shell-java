@@ -24,6 +24,10 @@ public class Main {
                 String path = command.substring(3);
                 File directory;
 
+                if (path.equals("~")) {
+                    path = System.getenv("HOME");
+                }
+
                 if(path.startsWith("/")) {
                     directory = new File(path);
                 }
