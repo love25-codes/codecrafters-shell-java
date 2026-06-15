@@ -22,10 +22,17 @@ public class Main {
              else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
-                File directory = new File(path);
+                File directory;
+
+                if(path.startsWith("/")) {
+                    directory = new File(path);
+                }
+                else {
+                    directory = new File(currentDirectory, path);
+                }
 
                 if (directory.exists() && directory.isDirectory()) {
-                    currentDirectory = directory.getAbsolutePath();
+                    currentDirectory = directory.getCanonicalPath();
                 } else {
                     System.out.println(
                             "cd: " + path + ": No such file or directory");
