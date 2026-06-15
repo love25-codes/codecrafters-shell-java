@@ -3,6 +3,8 @@ import java.io.File;
 
 public class Main {
     public static void main(String[] args) throws Exception {
+
+        String currentDirectory = System.getProperty("user.dir");
         Scanner sc = new Scanner(System.in);
 
         while (true) {
@@ -13,25 +15,35 @@ public class Main {
             }
             if (command.startsWith("echo ")) {
                 System.out.println(command.substring(5));
-            } else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
             }
+             else if (command.equals("pwd")) {
+                System.out.println(currentDirectory);
+            }
+             else if (command.startsWith("cd ")) {
 
+                String path = command.substring(3);
+                File directory = new File(path);
+
+                if (directory.exists() && directory.isDirectory()) {
+                    currentDirectory = directory.getAbsolutePath();
+                } else {
+                    System.out.println(
+                            "cd: " + path + ": No such file or directory");
+                }
+            }
             else if (command.startsWith("type ")) {
                 String str = command.substring(5);
                 if (str.equals("echo")) {
                     System.out.println("echo is a shell builtin");
-                } 
-                else if (str.equals("exit")) {
+                } else if (str.equals("exit")) {
                     System.out.println("exit is a shell builtin");
-                } 
-                else if (str.equals("pwd")) {
+                } else if (str.equals("pwd")) {
                     System.out.println("pwd is a shell builtin");
-                } 
-                else if (str.equals("type")) {
+                }else if (str.equals("cd")) {
+                    System.out.println("cd is a shell builtin");
+                }else if (str.equals("type")) {
                     System.out.println("type is a shell builtin");
-                } 
-                else {
+                } else {
 
                     String path = System.getenv("PATH");
 
