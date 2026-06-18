@@ -1,7 +1,40 @@
+import java.util.ArrayList;
 import java.util.Scanner;
 import java.io.File;
 
 public class Main {
+
+    public static String[] parseCommand(String command) {
+
+        ArrayList<String> arguments = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean insideSingleQuote = false;
+
+        for (int i = 0; i < command.length(); i++) {
+            char ch = command.charAt(i);
+
+            if (ch == '\'') {
+                insideSingleQuote = !insideSingleQuote;
+            } else if (ch == ' ' && !insideSingleQuote) {
+
+                if (current.length() > 0) {
+                    arguments.add(current.toString());
+                    current.setLength(0);
+                }
+
+            } else {
+                current.append(ch);
+            }
+        }
+        if (current.length() > 0) {
+            arguments.add(current.toString());
+        }
+
+        return arguments.toArray(new String[0]);
+
+    }
+
     public static void main(String[] args) throws Exception {
 
         String currentDirectory = System.getProperty("user.dir");
@@ -13,13 +46,22 @@ public class Main {
             if (command.equals("exit")) {
                 break;
             }
+
             if (command.startsWith("echo ")) {
-                System.out.println(command.substring(5));
-            }
-             else if (command.equals("pwd")) {
+
+                String[] parts = parseCommand(command);
+                for (int i = 1; i < parts.length; i++) {
+                    if (i > 1)
+                        System.out.print(" ");
+                    System.out.print(parts[i]);
+                }
+                System.out.println();
+
+            } 
+            else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
             }
-             else if (command.startsWith("cd ")) {
+            else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
                 File directory;
@@ -28,10 +70,9 @@ public class Main {
                     path = System.getenv("HOME");
                 }
 
-                if(path.startsWith("/")) {
+                if (path.startsWith("/")) {
                     directory = new File(path);
-                }
-                else {
+                } else {
                     directory = new File(currentDirectory, path);
                 }
 
@@ -41,7 +82,7 @@ public class Main {
                     System.out.println(
                             "cd: " + path + ": No such file or directory");
                 }
-            }
+            } 
             else if (command.startsWith("type ")) {
                 String str = command.substring(5);
                 if (str.equals("echo")) {
@@ -50,9 +91,9 @@ public class Main {
                     System.out.println("exit is a shell builtin");
                 } else if (str.equals("pwd")) {
                     System.out.println("pwd is a shell builtin");
-                }else if (str.equals("cd")) {
+                } else if (str.equals("cd")) {
                     System.out.println("cd is a shell builtin");
-                }else if (str.equals("type")) {
+                } else if (str.equals("type")) {
                     System.out.println("type is a shell builtin");
                 } else {
 
@@ -77,7 +118,7 @@ public class Main {
                 }
             } else {
 
-                String[] parts = command.split(" ");
+                String[] parts = parseCommand(command);
                 String program = parts[0];
 
                 boolean found = false;
