@@ -16,10 +16,31 @@ public class Main {
 
             char ch = command.charAt(i);
 
-            //handling backslash
+            // handling backslash
+            if (ch == '\\' && insideDoubleQuote) {
+
+                if (i + 1 < command.length()) {
+                    char next = command.charAt(i + 1);
+
+                    // Only these are escaped
+                    if (next == '"' || next == '\\') {
+
+                        current.append(next);
+                        i++;
+                    } else {
+
+                        // keep backslash literally
+                        current.append('\\');
+                    }
+                }
+                continue;
+            }
+
+            // Outside quotes
             if (ch == '\\' && !insideSingleQuote && !insideDoubleQuote) {
 
                 if (i + 1 < command.length()) {
+
                     current.append(command.charAt(i + 1));
                     i++;
                 }
