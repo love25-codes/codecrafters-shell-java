@@ -95,14 +95,42 @@ public class Main {
             if (command.startsWith("echo ")) {
 
                 String[] parts = parseCommand(command);
-                for (int i = 1; i < parts.length; i++) {
-                    if (i > 1)
-                        System.out.print(" ");
-                    System.out.print(parts[i]);
-                }
-                System.out.println();
+                ArrayList<String> cleanArgs = new ArrayList<>();
+                String redirectFile = null;
 
-            } else if (command.equals("pwd")) {
+                for (int i = 0; i < parts.length; i++) {
+
+                    if (parts[i].equals(">") || parts[i].equals("1>")) {
+                        redirectFile = parts[i + 1];
+                        i++; // skip filename
+
+                    } else {
+                        cleanArgs.add(parts[i]);
+                    }
+                }
+
+                PrintStream output = System.out;
+
+                if (redirectFile != null) {
+                    output = new PrintStream(new FileOutputStream(redirectFile));
+                }
+
+                for (int i = 1; i < cleanArgs.size(); i++) {
+
+                    if (i > 1) {
+                        output.print(" ");
+                    }
+                    output.print(cleanArgs.get(i));
+                }
+
+                output.println();
+
+                if (redirectFile != null) {
+                    output.close();
+                }
+
+            }
+            else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
             } else if (command.startsWith("cd ")) {
 
