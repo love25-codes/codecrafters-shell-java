@@ -1,6 +1,8 @@
 import java.util.ArrayList;
 import java.util.Scanner;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
 
 public class Main {
 
@@ -164,8 +166,27 @@ public class Main {
                     continue;
                 }
 
-                String program = parts[0];
+                // HANDLE OUTPUT REDIRECTION
+                String redirectFile = null;
 
+                ArrayList<String> cleanArgs = new ArrayList<>();
+
+                for (int i = 0; i < parts.length; i++) {
+
+                    if (parts[i].equals(">") || parts[i].equals("1>")) {
+
+                        redirectFile = parts[i + 1];
+                        i++; // skip filename
+
+                    } else {
+                        cleanArgs.add(parts[i]);
+                    }
+
+                }
+
+                parts = cleanArgs.toArray(new String[0]);
+
+                String program = parts[0];
                 boolean found = false;
 
                 String path = System.getenv("PATH");
@@ -178,23 +199,33 @@ public class Main {
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
 
-                        pb.inheritIO();
+                        // if redirect exists
+                        if (redirectFile != null) {
+
+                            File output = new File(redirectFile);
+
+                            // stdout goes to file
+                            pb.redirectOutput(output);
+
+                            // stderr still terminal
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                        } else {
+
+                            // normal behaviour
+                            pb.inheritIO();
+                        }
 
                         Process process = pb.start();
-
                         process.waitFor();
 
                         found = true;
                         break;
                     }
                 }
-
                 if (!found) {
-
                     System.out.println(program + ": command not found");
-
                 }
-
             }
 
         }
