@@ -23,6 +23,7 @@ public class Main {
                     current.append(command.charAt(i + 1));
                     i++;
                 }
+                continue;
             }
 
             // handle single quotes
