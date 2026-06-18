@@ -159,6 +159,11 @@ public class Main {
             } else {
 
                 String[] parts = parseCommand(command);
+
+                if (parts.length == 0) {
+                    continue;
+                }
+
                 String program = parts[0];
 
                 boolean found = false;
@@ -167,10 +172,12 @@ public class Main {
 
                 for (String dir : path.split(":")) {
 
-                    File file = new File(dir, program);
-                    if (file.exists() && file.canExecute()) {
+                    File executable = new File(dir, program);
+
+                    if (executable.exists() && executable.canExecute()) {
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
+
                         pb.inheritIO();
 
                         Process process = pb.start();
@@ -181,8 +188,11 @@ public class Main {
                         break;
                     }
                 }
+
                 if (!found) {
+
                     System.out.println(program + ": command not found");
+
                 }
 
             }
