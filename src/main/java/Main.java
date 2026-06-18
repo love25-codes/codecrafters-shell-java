@@ -10,29 +10,42 @@ public class Main {
         StringBuilder current = new StringBuilder();
 
         boolean insideSingleQuote = false;
+        boolean insideDoubleQuote = false;
 
         for (int i = 0; i < command.length(); i++) {
+
             char ch = command.charAt(i);
 
-            if (ch == '\'') {
+            // handle single quotes
+            if (ch == '\'' && !insideDoubleQuote) {
                 insideSingleQuote = !insideSingleQuote;
-            } else if (ch == ' ' && !insideSingleQuote) {
+            }
+
+            // handle double quotes
+            else if (ch == '"' && !insideSingleQuote) {
+                insideDoubleQuote = !insideDoubleQuote;
+            }
+
+            // space separates arguments only outside quotes
+            else if (ch == ' '&& !insideSingleQuote && !insideDoubleQuote) {
 
                 if (current.length() > 0) {
                     arguments.add(current.toString());
                     current.setLength(0);
                 }
-
-            } else {
+            }
+            else {
                 current.append(ch);
             }
         }
+
+        //outside for loop 
         if (current.length() > 0) {
             arguments.add(current.toString());
         }
 
         return arguments.toArray(new String[0]);
-
+        
     }
 
     public static void main(String[] args) throws Exception {
@@ -57,11 +70,9 @@ public class Main {
                 }
                 System.out.println();
 
-            } 
-            else if (command.equals("pwd")) {
+            } else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
-            }
-            else if (command.startsWith("cd ")) {
+            } else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
                 File directory;
@@ -82,8 +93,7 @@ public class Main {
                     System.out.println(
                             "cd: " + path + ": No such file or directory");
                 }
-            } 
-            else if (command.startsWith("type ")) {
+            } else if (command.startsWith("type ")) {
                 String str = command.substring(5);
                 if (str.equals("echo")) {
                     System.out.println("echo is a shell builtin");
