@@ -16,6 +16,15 @@ public class Main {
 
             char ch = command.charAt(i);
 
+            //handling backslash
+            if (ch == '\\' && !insideSingleQuote && !insideDoubleQuote) {
+
+                if (i + 1 < command.length()) {
+                    current.append(command.charAt(i + 1));
+                    i++;
+                }
+            }
+
             // handle single quotes
             if (ch == '\'' && !insideDoubleQuote) {
                 insideSingleQuote = !insideSingleQuote;
@@ -27,25 +36,24 @@ public class Main {
             }
 
             // space separates arguments only outside quotes
-            else if (ch == ' '&& !insideSingleQuote && !insideDoubleQuote) {
+            else if (ch == ' ' && !insideSingleQuote && !insideDoubleQuote) {
 
                 if (current.length() > 0) {
                     arguments.add(current.toString());
                     current.setLength(0);
                 }
-            }
-            else {
+            } else {
                 current.append(ch);
             }
         }
 
-        //outside for loop 
+        // outside for loop
         if (current.length() > 0) {
             arguments.add(current.toString());
         }
 
         return arguments.toArray(new String[0]);
-        
+
     }
 
     public static void main(String[] args) throws Exception {
