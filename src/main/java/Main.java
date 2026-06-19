@@ -101,8 +101,12 @@ public class Main {
                 for (int i = 0; i < parts.length; i++) {
 
                     if (parts[i].equals(">") || parts[i].equals("1>")) {
+
                         redirectFile = parts[i + 1];
-                        i++; // skip filename
+                        i++;
+
+                    } else if (parts[i].equals("2>")) {
+                        i++;
 
                     } else {
                         cleanArgs.add(parts[i]);
