@@ -96,7 +96,9 @@ public class Main {
 
                 String[] parts = parseCommand(command);
                 ArrayList<String> cleanArgs = new ArrayList<>();
+
                 String redirectFile = null;
+                String stderrFile = null;
 
                 for (int i = 0; i < parts.length; i++) {
 
@@ -106,14 +108,19 @@ public class Main {
                         i++;
 
                     } else if (parts[i].equals("2>")) {
-                        i++;
 
+                        stderrFile = parts[i + 1];
+                        i++;
                     } else {
                         cleanArgs.add(parts[i]);
                     }
                 }
 
                 PrintStream output = System.out;
+                
+                if (stderrFile != null) {
+                    new FileOutputStream(stderrFile).close();
+                }
 
                 if (redirectFile != null) {
                     output = new PrintStream(new FileOutputStream(redirectFile));
