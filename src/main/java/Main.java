@@ -129,8 +129,7 @@ public class Main {
                     output.close();
                 }
 
-            }
-            else if (command.equals("pwd")) {
+            } else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
             } else if (command.startsWith("cd ")) {
 
@@ -195,21 +194,25 @@ public class Main {
                 }
 
                 // HANDLE OUTPUT REDIRECTION
-                String redirectFile = null;
+                String stdoutFile = null;
+                String stderrFile = null;
 
                 ArrayList<String> cleanArgs = new ArrayList<>();
 
                 for (int i = 0; i < parts.length; i++) {
-
                     if (parts[i].equals(">") || parts[i].equals("1>")) {
 
-                        redirectFile = parts[i + 1];
-                        i++; // skip filename
+                        stdoutFile = parts[i + 1];
+                        i++;
+
+                    } else if (parts[i].equals("2>")) {
+
+                        stderrFile = parts[i + 1];
+                        i++;
 
                     } else {
                         cleanArgs.add(parts[i]);
                     }
-
                 }
 
                 parts = cleanArgs.toArray(new String[0]);
@@ -228,20 +231,18 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(parts);
 
                         // if redirect exists
-                        if (redirectFile != null) {
+                        if (stdoutFile != null) {
 
-                            File output = new File(redirectFile);
-
-                            // stdout goes to file
-                            pb.redirectOutput(output);
-
-                            // stderr still terminal
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            pb.redirectOutput(new File(stdoutFile));
 
                         } else {
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        if (stderrFile != null) {
+                            pb.redirectError(new File(stderrFile));
 
-                            // normal behaviour
-                            pb.inheritIO();
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
                         Process process = pb.start();
