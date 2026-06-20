@@ -6,6 +6,20 @@ import java.io.PrintStream;
 
 public class Main {
 
+    static class Job {
+        int jobNumber;
+        long pid;
+        String command;
+        String status;
+
+        Job(int jobNumber, long pid, String command, String status) {
+            this.jobNumber = jobNumber;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
+    }
+
     public static String[] parseCommand(String command) {
 
         ArrayList<String> arguments = new ArrayList<>();
@@ -84,6 +98,8 @@ public class Main {
 
         String currentDirectory = System.getProperty("user.dir");
         Scanner sc = new Scanner(System.in);
+        ArrayList<Job> jobs = new ArrayList<>();
+        int nextJobNumber = 1;
 
         while (true) {
             System.out.print("$ ");
@@ -160,11 +176,16 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (command.equals("jobs")) {
 
-                // Empty implementation for now
+                for (Job job : jobs) {
 
-            }
+                    System.out.printf(
+                            "[%d]+  %-24s%s%n",
+                            job.jobNumber,
+                            job.status,
+                            job.command);
+                }
 
-            else if (command.startsWith("cd ")) {
+            } else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
                 File directory;
@@ -327,7 +348,16 @@ public class Main {
                         Process process = pb.start();
                         if (background) {
 
-                            System.out.println("[1] " + process.pid());
+                            System.out.println("[" + nextJobNumber + "] " + process.pid());
+
+                            jobs.add(
+                                    new Job(
+                                            nextJobNumber,
+                                            process.pid(),
+                                            command,
+                                            "Running"));
+
+                            nextJobNumber++;
 
                         } else {
 
