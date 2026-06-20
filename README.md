@@ -1,5 +1,8 @@
 [![progress-banner](https://backend.codecrafters.io/progress/shell/4d746d43-7da9-42e0-87f4-a62ef7d42500)](https://app.codecrafters.io/users/love25-codes?r=2qF)
-
+## Project: OS SHELL
+### Submitted By: Lovepreet Kaur
+### Batch: B
+### Roll No.: 25bcs10210
 This is a starting point for Java solutions to the
 ["Build Your Own Shell" Challenge](https://app.codecrafters.io/courses/shell/overview).
 
