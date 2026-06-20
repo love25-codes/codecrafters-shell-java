@@ -99,12 +99,19 @@ public class Main {
 
                 String redirectFile = null;
                 String stderrFile = null;
+                boolean appendMode = false;
 
                 for (int i = 0; i < parts.length; i++) {
 
                     if (parts[i].equals(">") || parts[i].equals("1>")) {
 
                         redirectFile = parts[i + 1];
+                        i++;
+
+                    } else if (parts[i].equals(">>") || parts[i].equals("1>>")) {
+
+                        redirectFile = parts[i + 1];
+                        appendMode = true;
                         i++;
 
                     } else if (parts[i].equals("2>")) {
@@ -117,13 +124,13 @@ public class Main {
                 }
 
                 PrintStream output = System.out;
-                
+
                 if (stderrFile != null) {
                     new FileOutputStream(stderrFile).close();
                 }
 
                 if (redirectFile != null) {
-                    output = new PrintStream(new FileOutputStream(redirectFile));
+                    output = new PrintStream(new FileOutputStream(redirectFile, appendMode));
                 }
 
                 for (int i = 1; i < cleanArgs.size(); i++) {
@@ -207,6 +214,7 @@ public class Main {
                 // HANDLE OUTPUT REDIRECTION
                 String stdoutFile = null;
                 String stderrFile = null;
+                boolean appendStdout = false;
 
                 ArrayList<String> cleanArgs = new ArrayList<>();
 
@@ -214,6 +222,12 @@ public class Main {
                     if (parts[i].equals(">") || parts[i].equals("1>")) {
 
                         stdoutFile = parts[i + 1];
+                        i++;
+
+                    } else if (parts[i].equals(">>") || parts[i].equals("1>>")) {
+
+                        stdoutFile = parts[i + 1];
+                        appendStdout = true;
                         i++;
 
                     } else if (parts[i].equals("2>")) {
@@ -243,10 +257,16 @@ public class Main {
 
                         // if redirect exists
                         if (stdoutFile != null) {
+                            if (appendStdout) {
 
-                            pb.redirectOutput(new File(stdoutFile));
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(stdoutFile)));
+
+                            } else {
+                                pb.redirectOutput(ProcessBuilder.Redirect.to(new File(stdoutFile)));
+                            }
 
                         } else {
+
                             pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
                         if (stderrFile != null) {
