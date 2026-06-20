@@ -180,13 +180,16 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (command.equals("jobs")) {
 
-                for (Job job : jobs) {
+                ArrayList<Job> completedJobs = new ArrayList<>();
 
+                // Update status
+                for (Job job : jobs) {
                     if (!job.process.isAlive()) {
                         job.status = "Done";
                     }
                 }
 
+                // Print jobs
                 for (int i = 0; i < jobs.size(); i++) {
 
                     Job job = jobs.get(i);
@@ -201,11 +204,15 @@ public class Main {
 
                     String displayCommand = job.command;
 
-                    if (job.status.equals("Done") && displayCommand.endsWith(" &")) {
+                    if (job.status.equals("Done")) {
 
-                        displayCommand = displayCommand.substring(
-                                0,
-                                displayCommand.length() - 2);
+                        if (displayCommand.endsWith(" &")) {
+                            displayCommand = displayCommand.substring(
+                                    0,
+                                    displayCommand.length() - 2);
+                        }
+
+                        completedJobs.add(job);
                     }
 
                     System.out.printf(
@@ -216,23 +223,9 @@ public class Main {
                             displayCommand);
                 }
 
-                ArrayList<Job> jobsToRemove = new ArrayList<>();
-
-                for (Job job : jobs) {
-
-                    if (job.status.equals("Done")) {
-
-                        if (job.displayedAsDone) {
-                            jobsToRemove.add(job);
-                        } else {
-                            job.displayedAsDone = true;
-                        }
-                    }
-                }
-
-                jobs.removeAll(jobsToRemove);
-            } 
-            else if (command.startsWith("cd ")) {
+                // Remove Done jobs immediately after displaying them once
+                jobs.removeAll(completedJobs);
+            } else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
                 File directory;
