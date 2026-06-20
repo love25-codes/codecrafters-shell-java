@@ -11,12 +11,14 @@ public class Main {
         long pid;
         String command;
         String status;
+        Process process;
 
-        Job(int jobNumber, long pid, String command, String status) {
+        Job(int jobNumber, long pid, String command, String status, Process process) {
             this.jobNumber = jobNumber;
             this.pid = pid;
             this.command = command;
             this.status = status;
+            this.process = process
         }
     }
 
@@ -176,6 +178,15 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (command.equals("jobs")) {
 
+                ArrayList<Job> completedJobs = new ArrayList<>();
+
+                for (Job job : jobs) {
+
+                    if (!job.process.isAlive()) {
+                        job.status = "Done";
+                    }
+                }
+
                 for (int i = 0; i < jobs.size(); i++) {
 
                     Job job = jobs.get(i);
@@ -188,14 +199,28 @@ public class Main {
                         marker = '-';
                     }
 
+                    String displayCommand = job.command;
+
+                    if (job.status.equals("Done")) {
+
+                        if (displayCommand.endsWith(" &")) {
+                            displayCommand = displayCommand.substring(
+                                    0,
+                                    displayCommand.length() - 2);
+                        }
+
+                        completedJobs.add(job);
+                    }
+
                     System.out.printf(
                             "[%d]%c  %-24s%s%n",
                             job.jobNumber,
                             marker,
                             job.status,
-                            job.command);
+                            displayCommand);
                 }
 
+                jobs.removeAll(completedJobs);
             } else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
@@ -361,12 +386,7 @@ public class Main {
 
                             System.out.println("[" + nextJobNumber + "] " + process.pid());
 
-                            jobs.add(
-                                    new Job(
-                                            nextJobNumber,
-                                            process.pid(),
-                                            command,
-                                            "Running"));
+                            jobs.add(new Job(nextJobNumber, process.pid(), command, "Running", process));
 
                             nextJobNumber++;
 
