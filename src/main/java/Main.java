@@ -364,17 +364,27 @@ public class Main {
 
                     Thread pipeThread = new Thread(() -> {
                         try {
-                            p1.getInputStream().transferTo(p2.getOutputStream());
+
+                            byte[] buffer = new byte[8192];
+                            int n;
+
+                            while ((n = p1.getInputStream().read(buffer)) != -1) {
+                                p2.getOutputStream().write(buffer, 0, n);
+                                p2.getOutputStream().flush();
+                            }
+
                             p2.getOutputStream().close();
+
                         } catch (Exception e) {
-                            e.printStackTrace();
+                            // ignore
                         }
                     });
-
                     pipeThread.start();
 
-                    p2.waitFor();
-                    p1.waitFor();
+                    p2.waitFor(); // wait for head
+
+                    p1.destroy(); // stop tail -f
+
                     pipeThread.join();
 
                     continue;
