@@ -229,8 +229,9 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (command.equals("jobs")) {
 
-                for (Job job : jobs) {
+                ArrayList<Job> completedJobs = new ArrayList<>();
 
+                for (Job job : jobs) {
                     if (!job.process.isAlive()) {
                         job.status = "Done";
                     }
@@ -257,6 +258,8 @@ public class Main {
                                     0,
                                     displayCommand.length() - 2);
                         }
+
+                        completedJobs.add(job);
                     }
 
                     System.out.printf(
@@ -266,6 +269,8 @@ public class Main {
                             job.status,
                             displayCommand);
                 }
+
+                jobs.removeAll(completedJobs);
             } else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
