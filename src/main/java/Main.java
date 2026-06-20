@@ -118,16 +118,17 @@ public class Main {
 
                         stderrFile = parts[i + 1];
                         i++;
+
+                    } else if (parts[i].equals("2>>")) {
+
+                        stderrFile = parts[i + 1];
+                        i++;
                     } else {
                         cleanArgs.add(parts[i]);
                     }
                 }
 
                 PrintStream output = System.out;
-
-                if (stderrFile != null) {
-                    new FileOutputStream(stderrFile).close();
-                }
 
                 if (redirectFile != null) {
                     output = new PrintStream(new FileOutputStream(redirectFile, appendMode));
@@ -215,6 +216,7 @@ public class Main {
                 String stdoutFile = null;
                 String stderrFile = null;
                 boolean appendStdout = false;
+                boolean appendStderr = false;
 
                 ArrayList<String> cleanArgs = new ArrayList<>();
 
@@ -233,6 +235,13 @@ public class Main {
                     } else if (parts[i].equals("2>")) {
 
                         stderrFile = parts[i + 1];
+                        appendStderr = false;
+                        i++;
+
+                    } else if (parts[i].equals("2>>")) {
+
+                        stderrFile = parts[i + 1];
+                        appendStderr = true;
                         i++;
 
                     } else {
@@ -270,7 +279,14 @@ public class Main {
                             pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
                         if (stderrFile != null) {
-                            pb.redirectError(new File(stderrFile));
+
+                            if (appendStderr) {
+
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(stderrFile)));
+
+                            } else {
+                                pb.redirectError(ProcessBuilder.Redirect.to(new File(stderrFile)));
+                            }
 
                         } else {
                             pb.redirectError(ProcessBuilder.Redirect.INHERIT);
