@@ -253,6 +253,119 @@ public class Main {
             if (command.equals("exit")) {
                 break;
             }
+            if (command.contains("|")) {
+
+                String[] pipelineParts = command.split("\\|", 2);
+
+                String leftCommand = pipelineParts[0].trim();
+                String rightCommand = pipelineParts[1].trim();
+
+                String[] leftArgs = parseCommand(leftCommand);
+                String[] rightArgs = parseCommand(rightCommand);
+
+                boolean leftBuiltin = isBuiltin(leftArgs[0]);
+                boolean rightBuiltin = isBuiltin(rightArgs[0]);
+
+                // BUILTIN | EXTERNAL
+                if (leftBuiltin && !rightBuiltin) {
+
+                    String builtinOutput = executeBuiltin(leftArgs, currentDirectory);
+
+                    ProcessBuilder pb = new ProcessBuilder(rightArgs);
+
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    Process p = pb.start();
+
+                    p.getOutputStream().write(
+                            builtinOutput.getBytes());
+
+                    p.getOutputStream().close();
+
+                    p.waitFor();
+
+                    continue;
+                }
+
+                // EXTERNAL | BUILTIN
+                if (!leftBuiltin && rightBuiltin) {
+
+                    ProcessBuilder pb = new ProcessBuilder(leftArgs);
+
+                    Process p = pb.start();
+
+                    while (p.getInputStream().read() != -1) {
+                    }
+
+                    p.waitFor();
+
+                    System.out.print(
+                            executeBuiltin(
+                                    rightArgs,
+                                    currentDirectory));
+
+                    continue;
+                }
+
+                // BUILTIN | BUILTIN
+                if (leftBuiltin && rightBuiltin) {
+
+                    System.out.print(
+                            executeBuiltin(
+                                    rightArgs,
+                                    currentDirectory));
+
+                    continue;
+                }
+
+                // EXTERNAL | EXTERNAL
+                ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
+
+                pb1.redirectError(
+                        ProcessBuilder.Redirect.INHERIT);
+
+                ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
+
+                pb2.redirectOutput(
+                        ProcessBuilder.Redirect.INHERIT);
+
+                pb2.redirectError(
+                        ProcessBuilder.Redirect.INHERIT);
+
+                Process p1 = pb1.start();
+                Process p2 = pb2.start();
+
+                Thread pipeThread = new Thread(() -> {
+                    try {
+
+                        byte[] buffer = new byte[8192];
+                        int n;
+
+                        while ((n = p1.getInputStream()
+                                .read(buffer)) != -1) {
+
+                            p2.getOutputStream()
+                                    .write(buffer, 0, n);
+
+                            p2.getOutputStream()
+                                    .flush();
+                        }
+
+                        p2.getOutputStream().close();
+
+                    } catch (Exception e) {
+                    }
+                });
+
+                pipeThread.start();
+
+                p2.waitFor();
+                p1.destroy();
+                pipeThread.join();
+
+                continue;
+            }
 
             if (command.startsWith("echo ")) {
 
@@ -421,122 +534,6 @@ public class Main {
                     }
                 }
             } else {
-                if (command.contains("|")) {
-
-                    String[] pipelineParts = command.split("\\|", 2);
-
-                    String leftCommand = pipelineParts[0].trim();
-                    String rightCommand = pipelineParts[1].trim();
-
-                    String[] leftArgs = parseCommand(leftCommand);
-                    String[] rightArgs = parseCommand(rightCommand);
-
-                    boolean leftBuiltin = isBuiltin(leftArgs[0]);
-                    boolean rightBuiltin = isBuiltin(rightArgs[0]);
-
-
-                    if (leftBuiltin && !rightBuiltin) {
-
-                        String builtinOutput = executeBuiltin(leftArgs, currentDirectory);
-
-                        ProcessBuilder pb = new ProcessBuilder(rightArgs);
-
-                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-
-                        Process p = pb.start();
-
-                        p.getOutputStream()
-                                .write(builtinOutput.getBytes());
-
-                        p.getOutputStream().close();
-
-                        p.waitFor();
-
-                        continue;
-                    }
-
-
-                    if (!leftBuiltin && rightBuiltin) {
-
-                        ProcessBuilder pb = new ProcessBuilder(leftArgs);
-
-                        Process p = pb.start();
-
-                        // consume output from left command
-                        while (p.getInputStream().read() != -1) {
-                        }
-
-                        p.waitFor();
-
-                        System.out.print(
-                                executeBuiltin(
-                                        rightArgs,
-                                        currentDirectory));
-
-                        continue;
-                    }
-
-
-                    if (leftBuiltin && rightBuiltin) {
-
-                        System.out.print(
-                                executeBuiltin(
-                                        rightArgs,
-                                        currentDirectory));
-
-                        continue;
-                    }
-
-                    ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
-
-                    pb1.redirectError(
-                            ProcessBuilder.Redirect.INHERIT);
-
-                    ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
-
-                    pb2.redirectOutput(
-                            ProcessBuilder.Redirect.INHERIT);
-
-                    pb2.redirectError(
-                            ProcessBuilder.Redirect.INHERIT);
-
-                    Process p1 = pb1.start();
-                    Process p2 = pb2.start();
-
-                    Thread pipeThread = new Thread(() -> {
-
-                        try {
-
-                            byte[] buffer = new byte[8192];
-                            int n;
-
-                            while ((n = p1.getInputStream()
-                                    .read(buffer)) != -1) {
-
-                                p2.getOutputStream()
-                                        .write(buffer, 0, n);
-
-                                p2.getOutputStream()
-                                        .flush();
-                            }
-
-                            p2.getOutputStream().close();
-
-                        } catch (Exception e) {
-                        }
-                    });
-
-                    pipeThread.start();
-
-                    p2.waitFor();
-
-                    p1.destroy();
-
-                    pipeThread.join();
-
-                    continue;
-                }
 
                 String[] parts = parseCommand(command);
 
