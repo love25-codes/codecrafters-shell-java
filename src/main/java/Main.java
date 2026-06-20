@@ -129,6 +129,14 @@ public class Main {
                 }
 
                 PrintStream output = System.out;
+                if (stderrFile != null) {
+
+                    if (command.contains("2>>")) {
+                        new FileOutputStream(stderrFile, true).close();
+                    } else {
+                        new FileOutputStream(stderrFile).close();
+                    }
+                }
 
                 if (redirectFile != null) {
                     output = new PrintStream(new FileOutputStream(redirectFile, appendMode));
