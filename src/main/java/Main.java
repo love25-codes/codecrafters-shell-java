@@ -12,7 +12,6 @@ public class Main {
         String command;
         String status;
         Process process;
-        boolean displayedAsDone;
 
         Job(int jobNumber, long pid, String command, String status, Process process) {
             this.jobNumber = jobNumber;
@@ -20,8 +19,56 @@ public class Main {
             this.command = command;
             this.status = status;
             this.process = process;
-            this.displayedAsDone = false;
         }
+    }
+
+    public static void reapJobs(ArrayList<Job> jobs) {
+
+        ArrayList<Job> completedJobs = new ArrayList<>();
+
+        // Update statuses
+        for (Job job : jobs) {
+            if (!job.process.isAlive()) {
+                job.status = "Done";
+            }
+        }
+
+        // Print Done jobs only
+        for (int i = 0; i < jobs.size(); i++) {
+
+            Job job = jobs.get(i);
+
+            if (!job.status.equals("Done")) {
+                continue;
+            }
+
+            char marker = ' ';
+
+            if (i == jobs.size() - 1) {
+                marker = '+';
+            } else if (i == jobs.size() - 2) {
+                marker = '-';
+            }
+
+            String displayCommand = job.command;
+
+            if (displayCommand.endsWith(" &")) {
+                displayCommand = displayCommand.substring(
+                        0,
+                        displayCommand.length() - 2);
+            }
+
+            System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobNumber,
+                    marker,
+                    "Done",
+                    displayCommand);
+
+            completedJobs.add(job);
+        }
+
+        jobs.removeAll(completedJobs);
     }
 
     public static String[] parseCommand(String command) {
@@ -106,6 +153,8 @@ public class Main {
         int nextJobNumber = 1;
 
         while (true) {
+
+            reapJobs(jobs);
             System.out.print("$ ");
             String command = sc.nextLine();
             if (command.equals("exit")) {
@@ -180,16 +229,13 @@ public class Main {
                 System.out.println(currentDirectory);
             } else if (command.equals("jobs")) {
 
-                ArrayList<Job> completedJobs = new ArrayList<>();
-
-                // Update status
                 for (Job job : jobs) {
+
                     if (!job.process.isAlive()) {
                         job.status = "Done";
                     }
                 }
 
-                // Print jobs
                 for (int i = 0; i < jobs.size(); i++) {
 
                     Job job = jobs.get(i);
@@ -211,8 +257,6 @@ public class Main {
                                     0,
                                     displayCommand.length() - 2);
                         }
-
-                        completedJobs.add(job);
                     }
 
                     System.out.printf(
@@ -222,9 +266,6 @@ public class Main {
                             job.status,
                             displayCommand);
                 }
-
-                // Remove Done jobs immediately after displaying them once
-                jobs.removeAll(completedJobs);
             } else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
