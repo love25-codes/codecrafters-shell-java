@@ -160,6 +160,85 @@ public class Main {
         return highest + 1;
     }
 
+    public static boolean isBuiltin(String cmd) {
+
+        return cmd.equals("echo")
+                || cmd.equals("type")
+                || cmd.equals("pwd")
+                || cmd.equals("cd")
+                || cmd.equals("jobs")
+                || cmd.equals("exit");
+    }
+
+    public static String executeBuiltin(
+            String[] args,
+            String currentDirectory) {
+
+        StringBuilder output = new StringBuilder();
+
+        String cmd = args[0];
+
+        if (cmd.equals("echo")) {
+
+            for (int i = 1; i < args.length; i++) {
+
+                if (i > 1) {
+                    output.append(" ");
+                }
+
+                output.append(args[i]);
+            }
+
+            output.append("\n");
+        }
+
+        else if (cmd.equals("pwd")) {
+
+            output.append(currentDirectory).append("\n");
+        }
+
+        else if (cmd.equals("type")) {
+
+            String target = args[1];
+
+            if (isBuiltin(target)) {
+
+                output.append(target)
+                        .append(" is a shell builtin\n");
+
+            } else {
+
+                String path = System.getenv("PATH");
+
+                boolean found = false;
+
+                for (String dir : path.split(":")) {
+
+                    File file = new File(dir, target);
+
+                    if (file.exists() && file.canExecute()) {
+
+                        output.append(target)
+                                .append(" is ")
+                                .append(file.getPath())
+                                .append("\n");
+
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found) {
+
+                    output.append(target)
+                            .append(": not found\n");
+                }
+            }
+        }
+
+        return output.toString();
+    }
+
     public static void main(String[] args) throws Exception {
 
         String currentDirectory = System.getProperty("user.dir");
@@ -352,38 +431,107 @@ public class Main {
                     String[] leftArgs = parseCommand(leftCommand);
                     String[] rightArgs = parseCommand(rightCommand);
 
+                    boolean leftBuiltin = isBuiltin(leftArgs[0]);
+                    boolean rightBuiltin = isBuiltin(rightArgs[0]);
+
+
+                    if (leftBuiltin && !rightBuiltin) {
+
+                        String builtinOutput = executeBuiltin(leftArgs, currentDirectory);
+
+                        ProcessBuilder pb = new ProcessBuilder(rightArgs);
+
+                        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                        Process p = pb.start();
+
+                        p.getOutputStream()
+                                .write(builtinOutput.getBytes());
+
+                        p.getOutputStream().close();
+
+                        p.waitFor();
+
+                        continue;
+                    }
+
+
+                    if (!leftBuiltin && rightBuiltin) {
+
+                        ProcessBuilder pb = new ProcessBuilder(leftArgs);
+
+                        Process p = pb.start();
+
+                        // consume output from left command
+                        while (p.getInputStream().read() != -1) {
+                        }
+
+                        p.waitFor();
+
+                        System.out.print(
+                                executeBuiltin(
+                                        rightArgs,
+                                        currentDirectory));
+
+                        continue;
+                    }
+
+
+                    if (leftBuiltin && rightBuiltin) {
+
+                        System.out.print(
+                                executeBuiltin(
+                                        rightArgs,
+                                        currentDirectory));
+
+                        continue;
+                    }
+
                     ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
-                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    pb1.redirectError(
+                            ProcessBuilder.Redirect.INHERIT);
 
                     ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
-                    pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    pb2.redirectOutput(
+                            ProcessBuilder.Redirect.INHERIT);
+
+                    pb2.redirectError(
+                            ProcessBuilder.Redirect.INHERIT);
 
                     Process p1 = pb1.start();
                     Process p2 = pb2.start();
 
                     Thread pipeThread = new Thread(() -> {
+
                         try {
 
                             byte[] buffer = new byte[8192];
                             int n;
 
-                            while ((n = p1.getInputStream().read(buffer)) != -1) {
-                                p2.getOutputStream().write(buffer, 0, n);
-                                p2.getOutputStream().flush();
+                            while ((n = p1.getInputStream()
+                                    .read(buffer)) != -1) {
+
+                                p2.getOutputStream()
+                                        .write(buffer, 0, n);
+
+                                p2.getOutputStream()
+                                        .flush();
                             }
 
                             p2.getOutputStream().close();
 
                         } catch (Exception e) {
-                            // ignore
                         }
                     });
+
                     pipeThread.start();
 
-                    p2.waitFor(); // wait for head
+                    p2.waitFor();
 
-                    p1.destroy(); // stop tail -f
+                    p1.destroy();
 
                     pipeThread.join();
 
