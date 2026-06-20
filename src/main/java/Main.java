@@ -267,6 +267,21 @@ public class Main {
 
                 parts = cleanArgs.toArray(new String[0]);
 
+                boolean background = false;
+
+                if (parts.length > 0 && parts[parts.length - 1].equals("&")) {
+
+                    background = true;
+
+                    ArrayList<String> temp = new ArrayList<>();
+
+                    for (int i = 0; i < parts.length - 1; i++) {
+                        temp.add(parts[i]);
+                    }
+
+                    parts = temp.toArray(new String[0]);
+                }
+
                 String program = parts[0];
                 boolean found = false;
 
@@ -309,7 +324,14 @@ public class Main {
                         }
 
                         Process process = pb.start();
-                        process.waitFor();
+                        if (background) {
+
+                            System.out.println("[1] " + process.pid());
+
+                        } else {
+
+                            process.waitFor();
+                        }
 
                         found = true;
                         break;
