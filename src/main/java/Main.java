@@ -158,7 +158,13 @@ public class Main {
 
             } else if (command.equals("pwd")) {
                 System.out.println(currentDirectory);
-            } else if (command.startsWith("cd ")) {
+            } else if (command.equals("jobs")) {
+
+                // Empty implementation for now
+
+            }
+
+            else if (command.startsWith("cd ")) {
 
                 String path = command.substring(3);
                 File directory;
@@ -191,6 +197,8 @@ public class Main {
                     System.out.println("cd is a shell builtin");
                 } else if (str.equals("type")) {
                     System.out.println("type is a shell builtin");
+                } else if (str.equals("jobs")) {
+                    System.out.println("jobs is a shell builtin");
                 } else {
 
                     String path = System.getenv("PATH");
