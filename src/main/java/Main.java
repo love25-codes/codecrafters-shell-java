@@ -294,6 +294,7 @@ public class Main {
                     if (executable.exists() && executable.canExecute()) {
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
+                        pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
 
                         // if redirect exists
                         if (stdoutFile != null) {
