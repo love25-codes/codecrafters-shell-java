@@ -145,12 +145,26 @@ public class Main {
 
     }
 
+    public static int getNextJobNumber(ArrayList<Job> jobs) {
+
+        if (jobs.isEmpty()) {
+            return 1;
+        }
+
+        int highest = 0;
+
+        for (Job job : jobs) {
+            highest = Math.max(highest, job.jobNumber);
+        }
+
+        return highest + 1;
+    }
+
     public static void main(String[] args) throws Exception {
 
         String currentDirectory = System.getProperty("user.dir");
         Scanner sc = new Scanner(System.in);
         ArrayList<Job> jobs = new ArrayList<>();
-        int nextJobNumber = 1;
 
         while (true) {
 
@@ -434,11 +448,10 @@ public class Main {
                         Process process = pb.start();
                         if (background) {
 
-                            System.out.println("[" + nextJobNumber + "] " + process.pid());
+                            int jobNumber = getNextJobNumber(jobs);
+                            System.out.println("[" + jobNumber + "] " + process.pid());
 
-                            jobs.add(new Job(nextJobNumber, process.pid(), command, "Running", process));
-
-                            nextJobNumber++;
+                            jobs.add(new Job(jobNumber, process.pid(), command, "Running", process));
 
                         } else {
 
