@@ -314,7 +314,7 @@ public class Main {
                                 currentDirectory);
 
                         // Last stage builtin -> print directly
-                        if (i == pipelineParts.length - 1) {
+                        if (i == pipelineParts.size() - 1) {
 
                             System.out.print(output);
 
@@ -350,7 +350,7 @@ public class Main {
                     pb.redirectError(
                             ProcessBuilder.Redirect.INHERIT);
 
-                    if (i == pipelineParts.length - 1) {
+                    if (i == pipelineParts.size() - 1) {
 
                         pb.redirectOutput(
                                 ProcessBuilder.Redirect.INHERIT);
