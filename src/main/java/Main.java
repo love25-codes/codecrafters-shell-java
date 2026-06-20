@@ -239,6 +239,44 @@ public class Main {
         return output.toString();
     }
 
+    public static ArrayList<String> splitPipeline(String command) {
+
+        ArrayList<String> parts = new ArrayList<>();
+
+        StringBuilder current = new StringBuilder();
+
+        boolean insideSingleQuote = false;
+        boolean insideDoubleQuote = false;
+
+        for (int i = 0; i < command.length(); i++) {
+
+            char ch = command.charAt(i);
+
+            if (ch == '\'' && !insideDoubleQuote) {
+
+                insideSingleQuote = !insideSingleQuote;
+            }
+
+            else if (ch == '"' && !insideSingleQuote) {
+
+                insideDoubleQuote = !insideDoubleQuote;
+            }
+
+            if (ch == '|' && !insideSingleQuote && !insideDoubleQuote) {
+
+                parts.add(current.toString());
+                current.setLength(0);
+                continue;
+            }
+
+            current.append(ch);
+        }
+
+        parts.add(current.toString());
+
+        return parts;
+    }
+
     public static void main(String[] args) throws Exception {
 
         String currentDirectory = System.getProperty("user.dir");
@@ -255,114 +293,115 @@ public class Main {
             }
             if (command.contains("|")) {
 
-                String[] pipelineParts = command.split("\\|", 2);
+                ArrayList<String> pipelineParts = splitPipeline(command);
 
-                String leftCommand = pipelineParts[0].trim();
-                String rightCommand = pipelineParts[1].trim();
+                ArrayList<Process> processes = new ArrayList<>();
+                Process previousProcess = null;
 
-                String[] leftArgs = parseCommand(leftCommand);
-                String[] rightArgs = parseCommand(rightCommand);
+                for (int i = 0; i < pipelineParts.size(); i++) {
 
-                boolean leftBuiltin = isBuiltin(leftArgs[0]);
-                boolean rightBuiltin = isBuiltin(rightArgs[0]);
+                    String stage = pipelineParts.get(i).trim();
 
-                // BUILTIN | EXTERNAL
-                if (leftBuiltin && !rightBuiltin) {
+                    String[] stageArgs = parseCommand(stage);
 
-                    String builtinOutput = executeBuiltin(leftArgs, currentDirectory);
+                    boolean builtin = isBuiltin(stageArgs[0]);
 
-                    ProcessBuilder pb = new ProcessBuilder(rightArgs);
+                    // BUILTIN COMMAND
+                    if (builtin) {
 
-                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        String output = executeBuiltin(
+                                stageArgs,
+                                currentDirectory);
 
-                    Process p = pb.start();
+                        // Last stage builtin -> print directly
+                        if (i == pipelineParts.length - 1) {
 
-                    p.getOutputStream().write(
-                            builtinOutput.getBytes());
+                            System.out.print(output);
 
-                    p.getOutputStream().close();
+                            if (previousProcess != null) {
 
-                    p.waitFor();
+                                try {
+                                    previousProcess.destroy();
+                                } catch (Exception e) {
+                                }
+                            }
 
-                    continue;
-                }
-
-                // EXTERNAL | BUILTIN
-                if (!leftBuiltin && rightBuiltin) {
-
-                    ProcessBuilder pb = new ProcessBuilder(leftArgs);
-
-                    Process p = pb.start();
-
-                    while (p.getInputStream().read() != -1) {
-                    }
-
-                    p.waitFor();
-
-                    System.out.print(
-                            executeBuiltin(
-                                    rightArgs,
-                                    currentDirectory));
-
-                    continue;
-                }
-
-                // BUILTIN | BUILTIN
-                if (leftBuiltin && rightBuiltin) {
-
-                    System.out.print(
-                            executeBuiltin(
-                                    rightArgs,
-                                    currentDirectory));
-
-                    continue;
-                }
-
-                // EXTERNAL | EXTERNAL
-                ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
-
-                pb1.redirectError(
-                        ProcessBuilder.Redirect.INHERIT);
-
-                ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
-
-                pb2.redirectOutput(
-                        ProcessBuilder.Redirect.INHERIT);
-
-                pb2.redirectError(
-                        ProcessBuilder.Redirect.INHERIT);
-
-                Process p1 = pb1.start();
-                Process p2 = pb2.start();
-
-                Thread pipeThread = new Thread(() -> {
-                    try {
-
-                        byte[] buffer = new byte[8192];
-                        int n;
-
-                        while ((n = p1.getInputStream()
-                                .read(buffer)) != -1) {
-
-                            p2.getOutputStream()
-                                    .write(buffer, 0, n);
-
-                            p2.getOutputStream()
-                                    .flush();
+                            previousProcess = null;
+                            break;
                         }
 
-                        p2.getOutputStream().close();
+                        // Create fake process using cat
+                        Process fakeProcess = new ProcessBuilder("cat").start();
 
+                        fakeProcess.getOutputStream()
+                                .write(output.getBytes());
+
+                        fakeProcess.getOutputStream().close();
+
+                        processes.add(fakeProcess);
+
+                        previousProcess = fakeProcess;
+
+                        continue;
+                    }
+
+                    ProcessBuilder pb = new ProcessBuilder(stageArgs);
+
+                    pb.redirectError(
+                            ProcessBuilder.Redirect.INHERIT);
+
+                    if (i == pipelineParts.length - 1) {
+
+                        pb.redirectOutput(
+                                ProcessBuilder.Redirect.INHERIT);
+                    }
+
+                    Process currentProcess = pb.start();
+
+                    processes.add(currentProcess);
+
+                    if (previousProcess != null) {
+
+                        Process source = previousProcess;
+                        Process destination = currentProcess;
+
+                        Thread pipeThread = new Thread(() -> {
+
+                            try {
+
+                                byte[] buffer = new byte[8192];
+                                int n;
+
+                                while ((n = source.getInputStream()
+                                        .read(buffer)) != -1) {
+
+                                    destination.getOutputStream()
+                                            .write(buffer, 0, n);
+
+                                    destination.getOutputStream()
+                                            .flush();
+                                }
+
+                                destination.getOutputStream()
+                                        .close();
+
+                            } catch (Exception e) {
+                            }
+                        });
+
+                        pipeThread.start();
+                    }
+
+                    previousProcess = currentProcess;
+                }
+
+                for (Process p : processes) {
+
+                    try {
+                        p.waitFor();
                     } catch (Exception e) {
                     }
-                });
-
-                pipeThread.start();
-
-                p2.waitFor();
-                p1.destroy();
-                pipeThread.join();
+                }
 
                 continue;
             }
