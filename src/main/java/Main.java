@@ -342,6 +342,43 @@ public class Main {
                     }
                 }
             } else {
+                if (command.contains("|")) {
+
+                    String[] pipelineParts = command.split("\\|", 2);
+
+                    String leftCommand = pipelineParts[0].trim();
+                    String rightCommand = pipelineParts[1].trim();
+
+                    String[] leftArgs = parseCommand(leftCommand);
+                    String[] rightArgs = parseCommand(rightCommand);
+
+                    ProcessBuilder pb1 = new ProcessBuilder(leftArgs);
+                    pb1.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    ProcessBuilder pb2 = new ProcessBuilder(rightArgs);
+                    pb2.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                    pb2.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                    Process p1 = pb1.start();
+                    Process p2 = pb2.start();
+
+                    Thread pipeThread = new Thread(() -> {
+                        try {
+                            p1.getInputStream().transferTo(p2.getOutputStream());
+                            p2.getOutputStream().close();
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    });
+
+                    pipeThread.start();
+
+                    p2.waitFor();
+                    p1.waitFor();
+                    pipeThread.join();
+
+                    continue;
+                }
 
                 String[] parts = parseCommand(command);
 
